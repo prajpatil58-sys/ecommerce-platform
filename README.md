@@ -216,3 +216,4 @@ minikube delete
 ## License
 
 MIT
+# ecommerce-platform
