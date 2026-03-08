@@ -1,0 +1,11 @@
+# Optional: Standalone PVC for PostgreSQL (StatefulSet uses volumeClaimTemplates by default)
+# Uncomment if using Deployment instead of StatefulSet for Postgres
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: {{ include "ecommerce-platform.fullname" . }}-postgres-pvc
+# spec:
+#   accessModes: [ReadWriteOnce]
+#   resources:
+#     requests:
+#       storage: {{ .Values.postgres.persistence.size }}

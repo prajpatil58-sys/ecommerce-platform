@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ecommerce-postgres
+spec:
+  serviceName: ecommerce-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ecommerce-postgres
+  template:
+    metadata:
+      labels:
+        app: ecommerce-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-db-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-db-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: ecommerce-db-secret
+                  key: POSTGRES_DB
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+          resources:
+            limits:
+              memory: 1Gi
+              cpu: "1"
+      volumes:
+        - name: init
+          configMap:
+            name: ecommerce-postgres-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecommerce-postgres-init
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, email VARCHAR(255) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, name VARCHAR(255) NOT NULL, role VARCHAR(50) DEFAULT 'customer', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS products (id SERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL, description TEXT, price DECIMAL(10, 2) NOT NULL, stock INTEGER DEFAULT 0, category VARCHAR(100), image_url VARCHAR(500), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS carts (id SERIAL PRIMARY KEY, user_id INTEGER REFERENCES users(id), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS cart_items (id SERIAL PRIMARY KEY, cart_id INTEGER REFERENCES carts(id), product_id INTEGER REFERENCES products(id), quantity INTEGER DEFAULT 1, UNIQUE(cart_id, product_id));
+    CREATE TABLE IF NOT EXISTS orders (id SERIAL PRIMARY KEY, user_id INTEGER REFERENCES users(id), total DECIMAL(10, 2) NOT NULL, status VARCHAR(50) DEFAULT 'pending', shipping_address TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS order_items (id SERIAL PRIMARY KEY, order_id INTEGER REFERENCES orders(id), product_id INTEGER REFERENCES products(id), product_name VARCHAR(255), quantity INTEGER NOT NULL, price DECIMAL(10, 2) NOT NULL);
+    INSERT INTO products (name, description, price, stock, category, image_url) VALUES
+    ('Wireless Bluetooth Headphones', 'Premium noise-canceling headphones with 30hr battery', 2499, 50, 'Electronics', 'https://placehold.co/400x300'),
+    ('Smart Fitness Band', 'Track steps, heart rate, sleep', 1999, 80, 'Electronics', 'https://placehold.co/400x300'),
+    ('Mechanical Gaming Keyboard', 'RGB mechanical keyboard', 4999, 30, 'Electronics', 'https://placehold.co/400x300'),
+    ('Wireless Mouse', 'Ergonomic wireless mouse 1600 DPI', 699, 100, 'Electronics', 'https://placehold.co/400x300'),
+    ('USB-C Hub 7-in-1', 'Adapter with HDMI, USB 3.0', 1899, 60, 'Electronics', 'https://placehold.co/400x300'),
+    ('Cotton Casual T-Shirt', '100% cotton crew neck t-shirt', 599, 200, 'Fashion', 'https://placehold.co/400x300'),
+    ('Denim Slim Fit Jeans', 'Classic blue denim jeans', 1499, 75, 'Fashion', 'https://placehold.co/400x300'),
+    ('Running Shoes', 'Lightweight running shoes', 2999, 45, 'Sports', 'https://placehold.co/400x300'),
+    ('Yoga Mat', 'Non-slip exercise yoga mat 6mm', 899, 90, 'Sports', 'https://placehold.co/400x300'),
+    ('Ceramic Coffee Mug Set', 'Set of 4 ceramic mugs 350ml', 599, 120, 'Home', 'https://placehold.co/400x300'),
+    ('LED Desk Lamp', 'Adjustable LED desk lamp', 1299, 55, 'Home', 'https://placehold.co/400x300'),
+    ('Bluetooth Speaker', 'Portable waterproof speaker 10W', 1999, 70, 'Electronics', 'https://placehold.co/400x300'),
+    ('The Great Novel - Paperback', 'Bestselling fiction novel', 399, 150, 'Books', 'https://placehold.co/400x300'),
+    ('Puzzle Game Set', '300 piece jigsaw puzzle', 449, 85, 'Toys', 'https://placehold.co/400x300'),
+    ('Leather Wallet', 'Genuine leather bifold wallet', 799, 65, 'Fashion', 'https://placehold.co/400x300'),
+    ('Power Bank 20000mAh', 'Fast charging power bank dual USB', 1299, 95, 'Electronics', 'https://placehold.co/400x300');

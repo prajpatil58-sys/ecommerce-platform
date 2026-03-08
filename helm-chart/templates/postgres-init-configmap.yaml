@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ecommerce-platform.fullname" . }}-postgres-init
+  labels:
+    {{- include "ecommerce-platform.labels" . | nindent 4 }}
+data:
+  init.sql: |
+{{ .Files.Get "files/init.sql" | nindent 4 }}

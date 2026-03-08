@@ -1,0 +1,12 @@
+apiVersion: v2
+name: ecommerce-platform
+description: Production-grade 3-tier e-commerce platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - ecommerce
+  - nextjs
+  - postgresql
+maintainers:
+  - name: E-Commerce Team

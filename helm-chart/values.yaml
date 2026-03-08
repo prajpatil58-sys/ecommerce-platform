@@ -1,0 +1,85 @@
+# E-Commerce Platform Helm Values
+# Customize deployment with these values
+
+# Frontend configuration
+frontend:
+  replicaCount: 2
+  image:
+    repository: ecommerce-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+# Backend API configuration
+backend:
+  replicaCount: 2
+  image:
+    repository: ecommerce-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8000
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+# PostgreSQL configuration (StatefulSet uses volumeClaimTemplates for PVC)
+postgres:
+  replicaCount: 1
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+  auth:
+    username: postgres
+    password: postgres123  # Override in production with --set
+    database: ecommerce
+  service:
+    port: 5432
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "1000m"
+  persistence:
+    size: 10Gi
+
+# Ingress configuration (exposes frontend; /api routes to backend)
+# For browser API calls, frontend uses empty NEXT_PUBLIC_API_URL (same-origin)
+ingress:
+  enabled: true
+  className: ""  # Minikube ingress addon; use "nginx" if using NGINX Ingress Controller
+  annotations: {}
+  hosts:
+    - host: ecommerce.local
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: backend
+          port: 8000
+        - path: /
+          pathType: Prefix
+          service: frontend
+          port: 3000
+  # tls: []
+  #  - secretName: ecommerce-tls
+  #    hosts:
+  #      - ecommerce.local
+
+# ConfigMap for application configuration
+config:
+  jwtSecret: "change-this-in-production"

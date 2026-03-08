@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecommerce-config
+data:
+  JWT_SECRET: "change-this-in-production"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecommerce-postgres-init
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, email VARCHAR(255) UNIQUE NOT NULL, password_hash VARCHAR(255) NOT NULL, name VARCHAR(255) NOT NULL, role VARCHAR(50) DEFAULT 'customer' CHECK (role IN ('customer', 'admin')), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS products (id SERIAL PRIMARY KEY, name VARCHAR(255) NOT NULL, description TEXT, price DECIMAL(10, 2) NOT NULL, stock INTEGER DEFAULT 0, category VARCHAR(100), image_url VARCHAR(500), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS carts (id SERIAL PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS cart_items (id SERIAL PRIMARY KEY, cart_id INTEGER REFERENCES carts(id) ON DELETE CASCADE, product_id INTEGER REFERENCES products(id) ON DELETE CASCADE, quantity INTEGER DEFAULT 1 CHECK (quantity > 0), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(cart_id, product_id));
+    CREATE TABLE IF NOT EXISTS orders (id SERIAL PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, total DECIMAL(10, 2) NOT NULL, status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'shipped', 'delivered')), shipping_address TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS order_items (id SERIAL PRIMARY KEY, order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE, product_id INTEGER REFERENCES products(id), product_name VARCHAR(255), quantity INTEGER NOT NULL, price DECIMAL(10, 2) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+    CREATE INDEX IF NOT EXISTS idx_products_category ON products(category); CREATE INDEX IF NOT EXISTS idx_products_name ON products(name);
+    INSERT INTO products (name, description, price, stock, category, image_url) VALUES
+    ('Wireless Bluetooth Headphones', 'Premium noise-canceling headphones', 2499, 50, 'Electronics', 'https://placehold.co/400x300'),
+    ('Smart Fitness Band', 'Track steps, heart rate, sleep', 1999, 80, 'Electronics', 'https://placehold.co/400x300'),
+    ('Mechanical Gaming Keyboard', 'RGB mechanical keyboard', 4999, 30, 'Electronics', 'https://placehold.co/400x300'),
+    ('Wireless Mouse', 'Ergonomic wireless mouse', 699, 100, 'Electronics', 'https://placehold.co/400x300'),
+    ('USB-C Hub 7-in-1', 'Adapter with HDMI, USB 3.0', 1899, 60, 'Electronics', 'https://placehold.co/400x300'),
+    ('Cotton Casual T-Shirt', '100% cotton t-shirt', 599, 200, 'Fashion', 'https://placehold.co/400x300'),
+    ('Denim Slim Fit Jeans', 'Classic blue denim', 1499, 75, 'Fashion', 'https://placehold.co/400x300'),
+    ('Running Shoes', 'Lightweight running shoes', 2999, 45, 'Sports', 'https://placehold.co/400x300'),
+    ('Yoga Mat', 'Non-slip yoga mat 6mm', 899, 90, 'Sports', 'https://placehold.co/400x300'),
+    ('Ceramic Coffee Mug Set', 'Set of 4 mugs 350ml', 599, 120, 'Home', 'https://placehold.co/400x300'),
+    ('LED Desk Lamp', 'Adjustable LED lamp', 1299, 55, 'Home', 'https://placehold.co/400x300'),
+    ('Bluetooth Speaker', 'Portable waterproof speaker', 1999, 70, 'Electronics', 'https://placehold.co/400x300'),
+    ('The Great Novel', 'Bestselling fiction novel', 399, 150, 'Books', 'https://placehold.co/400x300'),
+    ('Puzzle Game Set', '300 piece jigsaw puzzle', 449, 85, 'Toys', 'https://placehold.co/400x300'),
+    ('Leather Wallet', 'Genuine leather wallet', 799, 65, 'Fashion', 'https://placehold.co/400x300'),
+    ('Power Bank 20000mAh', 'Fast charging power bank', 1299, 95, 'Electronics', 'https://placehold.co/400x300');
